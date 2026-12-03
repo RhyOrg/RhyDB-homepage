@@ -10,7 +10,7 @@ order: 3
 
 A RhyDB database consists of tables. Each table has a schema that defines its columns and their types. Every row in the table follows that schema. A table can declare one column as its primary key, whose values then identify the rows uniquely; the primary key is optional.
 
-Besides the tables that hold the records, every database contains the built-in tables `reference_genomes` with the reference sequences and `lineage_definitions` with the lineage definition files. For each lineage column, preprocessing also creates a lineage relation table with the edges of the lineage tree and an alias table with the aliases of its lineages. Further tables can be created with `createTable()`.
+Besides the tables that hold the records, every database contains the built-in tables `reference_genomes` with the reference sequences and `lineage_definitions` with the lineage definition files. For each lineage column, preprocessing also creates a lineage relation table with the edges of the lineage tree and an alias table with the aliases of its lineages, and records in the table `column_references` which reference sequence each sequence column is aligned to. Further tables can be created with `createTable()`.
 
 ## Column types
 

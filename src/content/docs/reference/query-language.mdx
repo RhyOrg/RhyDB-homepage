@@ -28,6 +28,7 @@ The table holding the sequences and their metadata is named `data`. Further tabl
 - `lineage_definitions` is a built-in table with one row per lineage column. Its string columns are `column_name` and `definition`, which holds the column's lineage definition file verbatim.
 - Every lineage column gets a lineage relation table named after the column. It holds one row per direct edge of the lineage tree, with the child in `lineage` and its direct parent in `parent` (null for roots), as well as `id`, `is_recombinant_edge` and `recombinant_clade_ancestor`. Only canonical lineage names appear in it.
 - Every lineage column also gets an alias table named after the column with the suffix `_aliases`, such as `pangoLineage_aliases`. It holds one row per alias, with the alias in `alias` and the canonical lineage it stands for in `lineage`.
+- `column_references` records, for each sequence column of a preprocessed table, which row of `reference_genomes` holds its reference. Its string columns are `table_name`, `column_name`, `reference_name` and `reference_type`. Preprocessing creates the table or appends to it; it is an ordinary table, so databases are not guaranteed to contain it.
 
 [`tables()`](#tables-function) lists the tables of an instance.
 
@@ -160,17 +161,64 @@ country = 'Germany' && age >= 18
 main[23403] = 'G'
 ```
 
-A boolean column can serve as a predicate on its own. `data.filter(isHuman)` means `isHuman = true`, and `data.filter(!isHuman)` is its complement. Only boolean columns may be written this way; a bare reference to a column of another type is rejected.
+A boolean column can serve as a predicate on its own. `data.filter(isHuman)` means `isHuman = true`, and `data.filter(!isHuman)` means `isHuman = false`. Only boolean columns may be written this way; a bare reference to a column of another type is rejected.
 
 <Note title='Null values and comparisons'>
     A null cell never matches a comparison, `<>` included, so `country <> 'Germany'` leaves out the rows whose
-    `country` is null. `!` is a set complement rather than SQL's `NOT`, so `!(country = 'Germany')` does return those
-    rows. Comparing against the `null` literal is an error; use{' '}
+    `country` is null. Negation does not return them either: `!(country = 'Germany')` returns the same rows as
+    `country <> 'Germany'`. To keep the null rows, add them explicitly with{' '}
+    `!(country = 'Germany') || country.isNull()`. Comparing against the `null` literal is an error; use{' '}
     <a href={withBase('/docs/reference/functions#null')}>
         <code>isNull()</code> or <code>isNotNull()</code>
     </a>{' '}
     to test for missing values.
 </Note>
+
+## Type casts
+
+`expr::type` converts a value to another type, such as `age::float` or `'2024-05-15'::date`. A cast applies to any expression and can be chained, as in `age::string::int64`. The type names are those of the database config: `string`, `date`, `boolean`, `int32`, `int64` and `float`, with `int` as an alias of `int32`.
+
+<div className='my-4 overflow-x-auto rounded-box border border-base-300'>
+    <table className='table table-sm'>
+        <thead>
+            <tr>
+                <th>From</th>
+                <th>To</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>
+                    <code>int32</code>, <code>int64</code>, <code>float</code>
+                </td>
+                <td>
+                    each other and <code>string</code>
+                </td>
+            </tr>
+            <tr>
+                <td>
+                    <code>date</code>, <code>boolean</code>
+                </td>
+                <td>
+                    <code>string</code>
+                </td>
+            </tr>
+            <tr>
+                <td>
+                    <code>string</code>
+                </td>
+                <td>
+                    <code>int32</code>, <code>int64</code>, <code>float</code>, <code>date</code>, <code>boolean</code>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+- Every other combination is an error. Casting to the type a value already has does nothing.
+- A null stays null, and `null::type` is a null of that type, such as `null::int32`.
+- Values are never rounded or truncated: `3.7::int32` and `3000000000::int32` are errors.
+- Strings are parsed strictly, without surrounding whitespace: `'5'::int32` works, `'5.0'::int32` does not. A date must be exactly `YYYY-MM-DD`, and a boolean exactly `true` or `false`.
 
 ## Pipeline operations
 
@@ -410,6 +458,24 @@ data.group(by := {country}, aggs := {count := count()}).schema()`}
         starts a pipeline instead of following a table.
     </span>
     {`tables()`}
+</ReferenceItem>
+
+<ReferenceItem id='table-function' name='table(rows)'>
+    <div slot='description'>
+        <p>
+            Produce a fixed table written directly in the query. Like <code>tables()</code>, it starts a pipeline.{' '}
+            <code>rows</code> is a set of rows: the first row is a record that names the columns and fixes their number,
+            order and types, and every later row lists its values by position.
+        </p>
+        <p className='mt-2'>
+            A cell can be any constant expression, such as a literal, a cast like <code>null::int32</code>, or a call
+            like <code>concat('a', 'b')</code>, but not a column reference. Every later cell in a column must have the
+            type of the first row's cell. Integer literals produce an <code>int64</code> column; cast them, as in{' '}
+            <code>1::int32</code>, for another numeric type.
+        </p>
+    </div>
+    {`table({{a := 1, b := 2}, {3, 4}})
+table({{country := 'Switzerland', since := '2021-01-01'::date}, {'Germany', null::date}})`}
 </ReferenceItem>
 
 ## Sequence aggregations

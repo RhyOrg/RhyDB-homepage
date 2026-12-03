@@ -41,10 +41,7 @@ data.group(by := {S[501]}, aggs := {count := count()})`}
 </ReferenceItem>
 
 <ReferenceItem id='between' name='between(column, from, to)'>
-    <span slot='description'>
-        Test an inclusive date or numeric range. Use null for an open bound. For float columns, the upper bound is
-        currently exclusive.
-    </span>
+    <span slot='description'>Test a date or numeric range; both bounds are inclusive.</span>
     {`date.between('2024-01-01'::date, '2024-12-31'::date)
 age.between(18, null)`}
 </ReferenceItem>

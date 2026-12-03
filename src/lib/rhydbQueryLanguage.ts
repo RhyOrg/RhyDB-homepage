@@ -5,6 +5,7 @@ const FUNCTIONS = new Set([
     'filter',
     'schema',
     'tables',
+    'table',
     'group',
     'project',
     'projectout',
