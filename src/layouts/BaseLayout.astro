@@ -3,6 +3,7 @@ import appleTouchIconUrl from '../assets/logo/apple-touch-icon.png?no-inline';
 import faviconPngUrl from '../assets/logo/favicon_2_32px.png?no-inline';
 import faviconSvgUrl from '../assets/logo/favicon.svg?no-inline';
 import '../styles.css';
+import SiteFooter from '../components/astro/SiteFooter.astro';
 import SiteHeader from '../components/astro/SiteHeader.astro';
 
 interface Props {
@@ -46,6 +47,7 @@ const documentTitle = title ? `${title} | RhyDB` : DEFAULT_TITLE;
         <div class='site-shell flex min-h-dvh flex-col bg-base-100'>
             <SiteHeader pathname={Astro.url.pathname} />
             <main class='site-content flex-1'><slot /></main>
+            <SiteFooter />
         </div>
     </body>
 </html>

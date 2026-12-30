@@ -307,6 +307,11 @@
     background: rgb(245 247 243 / 94%);
 }
 
+.site-footer {
+    border-top: 1px solid var(--color-base-300);
+    background: #ffffff;
+}
+
 .home-hero {
     border-bottom: 2px solid var(--color-base-content);
     background:
